@@ -1,0 +1,10 @@
+node_modules
+dist
+public/opencv.js
+*.local
+.DS_Store
+
+# scratch / verification helpers
+scratch-e2e.mjs
+dbg.mjs
+node-cv-test.mjs
