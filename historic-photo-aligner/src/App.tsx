@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import CameraOverlay from "./components/CameraOverlay";
 import ImagePanel from "./components/ImagePanel";
 import PreviewPanel from "./components/PreviewPanel";
 import { align, completePairs, minPoints } from "./lib/align";
@@ -6,6 +7,7 @@ import {
   buildAlignmentJSON,
   exportAlignmentJSON,
   exportImages,
+  triggerDownload,
 } from "./lib/export";
 import { loadOpenCV } from "./opencv/loadOpenCV";
 import type {
@@ -42,7 +44,10 @@ function loadImageFile(file: File): Promise<LoadedImage> {
   });
 }
 
+type View = "align" | "camera";
+
 export default function App() {
+  const [view, setView] = useState<View>("align");
   const [cvReady, setCvReady] = useState(false);
   const [historic, setHistoric] = useState<LoadedImage | null>(null);
   const [modern, setModern] = useState<LoadedImage | null>(null);
@@ -156,6 +161,22 @@ export default function App() {
     if (result) setCrop(result.coverage);
   };
 
+  // From the live-camera "ghost overlay" mode: save the captured frame and hand
+  // it to the aligner as the modern image for a pixel-perfect finish.
+  const handleCapture = async (file: File) => {
+    triggerDownload(file, file.name);
+    try {
+      const img = await loadImageFile(file);
+      setModern(img);
+      setResult(null);
+      setCrop(null);
+      setError(null);
+      setView("align");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.key === "Delete" || e.key === "Backspace") && selection) {
@@ -207,9 +228,31 @@ export default function App() {
           <h1>Historic Photo Aligner</h1>
           <p>Museum-quality before/after alignment for walking tours</p>
         </div>
+        <div className="view-tabs">
+          <button
+            className={`chip ${view === "align" ? "active" : ""}`}
+            onClick={() => setView("align")}
+          >
+            Align photos
+          </button>
+          <button
+            className={`chip ${view === "camera" ? "active" : ""}`}
+            onClick={() => setView("camera")}
+          >
+            Camera overlay
+          </button>
+        </div>
         {!cvReady && <div className="cv-loading">Loading OpenCV…</div>}
       </header>
 
+      {view === "camera" ? (
+        <CameraOverlay
+          historic={historic}
+          onFile={handleFile}
+          onCapture={handleCapture}
+        />
+      ) : (
+        <>
       <div className="toolbar">
         <label className="btn file-btn">
           Upload historic
@@ -439,6 +482,8 @@ export default function App() {
         drag points. Spread 6–10 points across the whole frame for the steadiest
         alignment.
       </footer>
+        </>
+      )}
     </div>
   );
 }

@@ -44,6 +44,10 @@ jobs:
 
       - name: Build
         run: npm run build
+        env:
+          # Served from https://<user>.github.io/docker-wpcomvip/ — set the base
+          # so asset URLs and the PWA service-worker scope resolve correctly.
+          VITE_BASE: /docker-wpcomvip/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

@@ -10,6 +10,21 @@ and the modern photograph's pixels are only ever *geometrically* resampled to
 match the historic viewpoint — colours and content are never altered unless you
 explicitly choose an enhancement.
 
+## Two ways to use it
+
+- **Align photos** — the desktop-style workflow: upload a historic and a modern
+  photo, mark matching points, warp, preview, export.
+- **Camera overlay** — a live "rephotography" mode for your phone: hold the
+  camera up to the scene with the historic photo ghosted on top, physically line
+  up a fixed edge (roofline, window, kerb), and capture. The captured frame
+  drops straight into the aligner for a pixel-perfect finish. This is the most
+  accurate way to shoot a matching modern photo, because you fix the framing at
+  capture time instead of warping it afterward.
+
+It is a **PWA** — you can install it to your phone's home screen and it works
+offline once loaded (the OpenCV runtime is cached), which is handy out on a
+walking tour with poor signal.
+
 ## Features
 
 - Upload a historic and a modern image (button or drag-and-drop).
@@ -39,9 +54,12 @@ explicitly choose an enhancement.
 
 - React + TypeScript + Vite.
 - HTML canvas for display and point selection.
+- `getUserMedia` for the live camera overlay (rear camera, needs an https page).
 - [OpenCV.js](https://docs.opencv.org/master/df/d0a/tutorial_js_intro.html)
   (`@techstark/opencv-js`) for `findHomography` / `warpPerspective`, and
   `remap` for the thin-plate-spline mesh warp.
+- `vite-plugin-pwa` for the installable, offline-capable PWA (Workbox service
+  worker precaches the app shell + the OpenCV runtime).
 
 ### How OpenCV.js is loaded
 
@@ -62,6 +80,31 @@ npm run preview  # preview the production build
 ```
 
 Then open the dev server URL it prints.
+
+## On your phone (camera overlay + install)
+
+The app is hosted at **https://jharbourne.github.io/docker-wpcomvip/** (via the
+GitHub Actions workflow in this repo). On your phone:
+
+1. Open that URL in Safari (iOS) or Chrome (Android).
+2. **Install it**: iOS → Share → *Add to Home Screen*; Android → menu →
+   *Install app*. It then launches full-screen with its own icon and works
+   offline.
+3. Open the **Camera overlay** tab, load the historic photo, and allow camera
+   access when prompted. Drag the ghost to move it, pinch to zoom/rotate, adjust
+   opacity, line up a fixed edge, and **Capture**. The shot lands in the
+   aligner tab for the fine-tune, and a copy downloads to your device.
+
+The camera needs a secure (https) page — the hosted site qualifies; a plain
+`http://` address will not grant camera access.
+
+### Deploying your own copy
+
+`.github/workflows/deploy-aligner.yml` builds `historic-photo-aligner/` and
+publishes it to GitHub Pages on every push. Enable it once under repo
+**Settings → Pages → Source → GitHub Actions**. The build sets `VITE_BASE` to
+the project sub-path so the PWA scope and asset URLs resolve correctly; change
+it if you deploy under a different path.
 
 ## Workflow
 
